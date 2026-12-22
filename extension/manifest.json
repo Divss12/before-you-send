@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Before You Send",
+  "version": "0.0.1",
+  "description": "A quiet green, yellow or red light for a message you are about to send.",
+  "content_scripts": [
+    {
+      "matches": ["https://mail.google.com/*"],
+      "js": ["content.js"],
+      "css": ["content.css"]
+    }
+  ]
+}

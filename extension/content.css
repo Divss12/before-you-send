@@ -1,0 +1,13 @@
+/* The "bys-" prefix avoids clashing with Gmail's own styles. */
+#bys-light {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 9999;
+  width: 16px;
+  height: 16px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #80868b;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+}
