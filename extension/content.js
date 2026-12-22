@@ -1,35 +1,80 @@
-// Shows a light beside Send for each open draft. The "site" object comes from
-// gmail.js, which manifest.json loads first.
-// Nothing leaves the page yet: the text is only counted and shown in a tooltip.
+// Shows a light beside Send for each open draft and checks the draft when the
+// light is clicked. The "site" object comes from gmail.js, loaded first.
 
-const lights = new Map(); // draft element -> light element
+const STATES = {
+  idle: { symbol: "?", title: "Check this message" },
+  checking: { symbol: "…", title: "Checking" },
+  green: { symbol: "✓", title: "Go ahead" },
+  yellow: { symbol: "!", title: "Consider rewriting" },
+  red: { symbol: "✕", title: "Strongly consider not sending" },
+  error: { symbol: "–", title: "Could not check" },
+};
+
+const lights = new Map(); // draft element -> { element, button, note, checkedText }
+
+function show(light, state, detail) {
+  const { symbol, title } = STATES[state];
+  light.button.dataset.state = state;
+  light.button.textContent = symbol;
+  light.button.title = detail ? `${title}: ${detail}` : title;
+  light.button.setAttribute("aria-label", light.button.title);
+  // The colours speak for themselves. A failure needs words.
+  light.note.textContent = state === "error" ? title : "";
+}
+
+async function check(draft, light) {
+  const text = site.readDraft(draft);
+  if (!text) return;
+  const thisCheck = {};
+  light.currentCheck = thisCheck;
+  light.checkedText = text;
+  show(light, "checking");
+
+  let result;
+  try {
+    result = await chrome.runtime.sendMessage({ text });
+  } catch {
+    result = { error: "The extension was updated. Refresh Gmail." };
+  }
+  // Ignore the answer if the draft was edited or checked again meanwhile.
+  if (light.currentCheck !== thisCheck || site.readDraft(draft) !== text) return;
+  if (result.colour) show(light, result.colour);
+  else show(light, "error", result.error);
+}
 
 function createLight(draft) {
   const cell = site.findSendCell(draft);
   // Match the cell's own tag, because only a <td> is valid beside a <td>.
-  const light = document.createElement(cell?.tagName ?? "div");
-  light.className = "bys-light";
-  const dot = document.createElement("span");
-  dot.className = "bys-dot";
-  const label = document.createElement("span");
-  label.className = "bys-label";
-  light.append(dot, label);
+  const element = document.createElement(cell?.tagName ?? "div");
+  element.className = "bys-light";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "bys-button";
+  const note = document.createElement("span");
+  note.className = "bys-note";
+  note.setAttribute("role", "status");
+  element.append(button, note);
+
+  const light = { element, button, note, checkedText: null, currentCheck: null };
+  show(light, "idle");
+  button.addEventListener("mousedown", (event) => event.preventDefault()); // keep the cursor in the draft
+  button.addEventListener("click", () => check(draft, light));
 
   if (cell) {
-    cell.after(light);
+    cell.after(element);
   } else {
     // Stay visible, so a change in Gmail's layout is noticed.
     console.warn("Before You Send: could not find Gmail's Send button");
-    light.classList.add("bys-corner");
-    document.body.append(light);
+    element.classList.add("bys-corner");
+    document.body.append(element);
   }
   return light;
 }
 
 function update() {
   for (const [draft, light] of lights) {
-    if (!draft.isConnected || !light.isConnected) {
-      light.remove();
+    if (!draft.isConnected || !light.element.isConnected) {
+      light.element.remove();
       lights.delete(draft);
     }
   }
@@ -37,13 +82,12 @@ function update() {
   for (const draft of site.findDrafts()) {
     if (!lights.has(draft)) lights.set(draft, createLight(draft));
     const light = lights.get(draft);
-    const text = site.readDraft(draft);
-    const count = [...text].length;
-    const label = `found ${count} character${count === 1 ? "" : "s"}`;
-    // Writing only on change stops the observer below from triggering itself.
-    const labelElement = light.querySelector(".bys-label");
-    if (labelElement.textContent !== label) labelElement.textContent = label;
-    if (light.title !== text) light.title = text;
+    // An answer only applies to the exact text that was checked.
+    if (light.checkedText !== null && site.readDraft(draft) !== light.checkedText) {
+      light.checkedText = null;
+      light.currentCheck = null;
+      show(light, "idle");
+    }
   }
 }
 

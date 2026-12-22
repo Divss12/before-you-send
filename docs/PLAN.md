@@ -17,9 +17,9 @@ The page code and the LLM code are separate so that a new website changes only t
 ### Steps
 
 1. **Setup (done).** A grey dot appears in Gmail.
-2. **Find the draft (built, needs checking in real Gmail).** Detect Gmail's compose box, read only the new text, and place the light near Send. Show "found N characters" to confirm it works.
-3. **Connect Ollama.** Add `background.js` and permission to contact `http://localhost:11434` (Ollama's address on your own computer). Require the answer to be exactly `green`, `yellow` or `red`.
-4. **Join them.** Clicking the light checks the draft. Editing the draft afterwards turns the light grey, because the old answer no longer applies.
+2. **Find the draft (done).** Detect Gmail's compose box, read only the new text, and place the light near Send.
+3. **Connect Ollama (built, needs checking with the real model).** Add `background.js` and permission to contact `http://127.0.0.1:11434` (Ollama's address on your own computer). Require the answer to be exactly `green`, `yellow` or `red`.
+4. **Join them (built, needs checking with the real model).** Clicking the light checks the draft. Editing the draft afterwards turns the light grey, because the old answer no longer applies.
 5. **Test the judgement.** Write about 30 example messages with the colour you would expect, and compare models and prompts against them.
 
 ### Decisions
@@ -29,6 +29,9 @@ The page code and the LLM code are separate so that a new website changes only t
 - **Click to check at first.** Automatic checking after a typing pause can come once speed is known.
 - **Never block sending.** The light is advice.
 - **Failure is grey, never green.** If Ollama is off or its answer is unusable, the light must not suggest the message is fine.
+- **Local models only.** Ollama can also list cloud models. The extension skips them, because they would send drafts off the computer.
+- **One-word answers.** Ollama has a [reported bug](https://github.com/ollama/ollama/issues/14645) where Qwen 3.5 ignores a required output format with thinking off, so `background.js` asks for one word and checks it.
+- **Fixed extension ID.** The `key` in `manifest.json` keeps the ID the same on every computer, so the Ollama setting can name it.
 - **Colour is not the only signal.** Red and green are hard for some people to tell apart, so each state also needs a small symbol and a text label.
 
 ### Known risks

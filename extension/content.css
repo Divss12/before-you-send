@@ -3,22 +3,38 @@
   padding-left: 12px;
   vertical-align: middle;
   white-space: nowrap;
-  font: 12px sans-serif;
-  color: #80868b;
 }
 
-.bys-dot {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 6px;
+.bys-button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  background: #80868b;
-  vertical-align: middle;
+  background: #6b7177;
+  color: white;
+  font: bold 13px/22px sans-serif;
+  text-align: center;
+  cursor: pointer;
 }
 
-.bys-label {
-  vertical-align: middle;
+.bys-button[data-state="green"] {
+  background: #188038;
+}
+
+.bys-button[data-state="yellow"] {
+  background: #fbbc04;
+  color: #202124;
+}
+
+.bys-button[data-state="red"] {
+  background: #c5221f;
+}
+
+.bys-note {
+  margin-left: 6px;
+  font: 12px sans-serif;
+  color: #5f6368;
 }
 
 /* Used only when the Send button cannot be found. */
