@@ -6,7 +6,8 @@ Gmail in Chrome, a local LLM through Ollama, and three possible answers. Only th
 
 ```
 Gmail page                 Extension background            Your computer
-content.js        --->     background.js         --->      Ollama
+gmail.js                   background.js                   Ollama
+content.js        --->                           --->
 reads the draft,           holds the prompt,               runs the model
 shows the light   <---     checks the answer     <---
 ```
@@ -16,7 +17,7 @@ The page code and the LLM code are separate so that a new website changes only t
 ### Steps
 
 1. **Setup (done).** A grey dot appears in Gmail.
-2. **Find the draft.** Detect Gmail's compose box, read only the new text, and place the light near Send. Show "found N characters" to confirm it works.
+2. **Find the draft (built, needs checking in real Gmail).** Detect Gmail's compose box, read only the new text, and place the light near Send. Show "found N characters" to confirm it works.
 3. **Connect Ollama.** Add `background.js` and permission to contact `http://localhost:11434` (Ollama's address on your own computer). Require the answer to be exactly `green`, `yellow` or `red`.
 4. **Join them.** Clicking the light checks the draft. Editing the draft afterwards turns the light grey, because the old answer no longer applies.
 5. **Test the judgement.** Write about 30 example messages with the colour you would expect, and compare models and prompts against them.
@@ -33,7 +34,7 @@ The page code and the LLM code are separate so that a new website changes only t
 ### Known risks
 
 - **Ollama refuses browser extensions by default.** Its `OLLAMA_ORIGINS` setting must allow this extension ([Ollama FAQ](https://github.com/ollama/ollama/blob/main/docs/faq.mdx)). Allow this extension's ID only, not `*`, which would let any website use the model.
-- **Gmail can change its page.** It offers extensions no official way to find the compose box, so keep that code in one place.
+- **Gmail can change its page.** It offers extensions no official way to find the compose box, so that code stays in `extension/gmail.js`.
 - **Small local models may judge tone poorly.** Step 5 measures this.
 - **A draft alone lacks context.** "Fine." can be friendly or cold depending on what it answers. Version 1 can judge wording, but not reliably what is implied between two people.
 
