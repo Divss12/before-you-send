@@ -18,9 +18,10 @@ The page code and the LLM code are separate so that a new website changes only t
 
 1. **Setup (done).** A grey dot appears in Gmail.
 2. **Find the draft (done).** Detect Gmail's compose box, read only the new text, and place the light near Send.
-3. **Connect Ollama (built, needs checking with the real model).** Add `background.js` and permission to contact `http://127.0.0.1:11434` (Ollama's address on your own computer). Require the answer to be exactly `green`, `yellow` or `red`.
-4. **Join them (built, needs checking with the real model).** Clicking the light checks the draft. Editing the draft afterwards turns the light grey, because the old answer no longer applies.
-5. **Test the judgement.** Write about 30 example messages with the colour you would expect, and compare models and prompts against them.
+3. **Connect Ollama (done).** `background.js` contacts Ollama at `http://127.0.0.1:11434` (its address on your own computer) and accepts only `green`, `yellow` or `red`.
+4. **Join them (done).** Clicking the light checks the draft. Editing the draft afterwards turns the light grey, because the old answer no longer applies.
+
+Version 1 works in real Gmail with Qwen 3.5. How good its judgement is remains unknown, so that comes next.
 
 ### Decisions
 
@@ -38,15 +39,79 @@ The page code and the LLM code are separate so that a new website changes only t
 
 - **Ollama refuses browser extensions by default.** Its `OLLAMA_ORIGINS` setting must allow this extension ([Ollama FAQ](https://github.com/ollama/ollama/blob/main/docs/faq.mdx)). Allow this extension's ID only, not `*`, which would let any website use the model.
 - **Gmail can change its page.** It offers extensions no official way to find the compose box, so that code stays in `extension/gmail.js`.
-- **Small local models may judge tone poorly.** Step 5 measures this.
+- **Small local models may judge tone poorly.** Stage 1 below measures this.
 - **A draft alone lacks context.** "Fine." can be friendly or cold depending on what it answers. Version 1 can judge wording, but not reliably what is implied between two people.
 
-## Later
+## Next steps
 
-| Feature | What to plan for |
-| --- | --- |
-| Conversation and relationship context | Start with only the message being replied to. Longer memory needs consent from the other person, local storage, and a way to view and delete it. |
-| Specific feedback | Keep the light as the default and show a reason only on request. The model's answer can gain an optional `reason` field. |
-| More platforms (WhatsApp Web, Discord) | One page-reading file per site, sharing the same background code. |
-| More browsers | Firefox next, then Safari. |
-| Input from neurodivergent adults | Ask intended users early what helps. A red light could increase anxiety, or push people to mask their natural style. Direct wording alone should not count as a problem. |
+The order follows three rules: measure before changing, add context before features that depend on it, and leave the largest privacy cost until last.
+
+### Stage 1: Find out whether the light is right
+
+**1a. Test set.** Write about 30 messages, each with the expected colour, in a file such as `tests/messages.json`. Add a small script that runs them through Ollama using the extension's own prompt.
+
+- Cover direct but fine, friendly, passive-aggressive, sarcastic, accidentally cold, insulting and angry messages.
+- Have at least two people choose the colours separately. Where they disagree, keep the message and mark it as ambiguous.
+- Include some pairs where the same draft deserves a different colour depending on the message it answers. These are for stage 2.
+- Count two mistakes separately: harmful messages shown green, and direct but fine messages not shown green. One overall score would hide both.
+- Record the time per check.
+- Use invented messages, not real private emails.
+
+**1b. Talk to 3 to 5 neurodivergent adults, at the same time as 1a.** Ask:
+
+- Does a red light help, or does it cause anxiety?
+- Is a colour enough, or is a yellow without a reason frustrating?
+- Would they rather click, or have it check automatically?
+- Is sending the harder part, or understanding what they receive?
+
+**1c. Improve.** Compare prompts, model sizes and the model's thinking mode against the test set. Keep some messages aside and check them only at the end, so the prompt is not fitted to the examples.
+
+**Move on when** no clearly harmful message is green, direct but fine messages are almost always green, and a check is quick enough to use daily. If no local model manages this, reconsider the approach before building more.
+
+### Stage 2: Add the message being replied to
+
+Send the one email being answered along with the draft. This is the smallest step towards "reading between the lines".
+
+- Use the paired examples from 1a to check that it helps.
+- That email was written by someone else, so keep it on the computer and never store it.
+- Allow for longer input and slower checks.
+
+### Stage 3: Give a reason, only on request
+
+Keep the light as it is, and show one short sentence when the user asks for it. This follows stage 2 because a reason given without context is more likely to be wrong. Move it earlier if the people in 1b say that a colour alone is not useful.
+
+- Ask for the reason in a second request, so the light stays fast.
+- Check reasons by hand: a model can give a convincing reason that is not why it chose the colour.
+
+### Stage 4: Make it comfortable every day
+
+- Make the Ollama permission survive a Mac restart.
+- Decide on automatic checking, using the speed from 1a and the answers from 1b.
+- Let the user choose the model.
+
+### Stage 5: One chat platform
+
+Choose either WhatsApp Web or Discord, whichever the people in 1b use more. Differences from email to plan for:
+
+- Enter usually sends straight away, so there is little time to click a light. This probably needs automatic checking from stage 4.
+- Messages are short and depend on what came before, so this needs stage 2.
+- Check the platform's rules on extensions first.
+
+### Stage 6: More browsers
+
+Firefox first. It gives each installation a different extension ID, so the Ollama permission needs another approach there. Safari comes last because of its Apple packaging. Move this earlier if test users do not use Chrome.
+
+### Stage 7: Conversation history and relationship memory
+
+This is last because it has the greatest privacy cost and stages 1 to 3 may show how much of it is needed. Before writing code, decide:
+
+- how the other person gives consent and withdraws it, and what happens when they have not
+- what is kept: full messages, or a short summary the user can read and correct
+- where it is stored, for how long, and how it is deleted
+- which privacy laws apply (get proper advice before releasing it to others)
+
+A step that needs no data about the other person: let the user write their own note, such as "my manager, prefers short messages".
+
+### Open question: how will other people run this?
+
+Installing Ollama and changing its settings is too much for many users. A hosted model would be easier, but drafts would leave the computer. Decide before any public release, not now.
