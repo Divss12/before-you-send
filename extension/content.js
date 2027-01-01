@@ -1,5 +1,8 @@
-// Shows a light beside Send for each open draft and checks the draft when the
-// light is clicked. The "site" object comes from gmail.js, loaded first.
+// Shows a light beside Send for each open draft. The draft is checked after a
+// pause in typing, or at once when the light is clicked. The "site" object comes
+// from gmail.js, loaded first.
+
+const PAUSE_MS = 2000;
 
 const STATES = {
   idle: { symbol: "?", title: "Check this message" },
@@ -10,7 +13,7 @@ const STATES = {
   error: { symbol: "–", title: "Could not check" },
 };
 
-const lights = new Map(); // draft element -> { element, button, note, checkedText }
+const lights = new Map(); // draft element -> { element, button, note, text, timer, port }
 
 function show(light, state, detail) {
   const { symbol, title } = STATES[state];
@@ -22,24 +25,36 @@ function show(light, state, detail) {
   light.note.textContent = state === "error" ? title : "";
 }
 
-async function check(draft, light) {
-  const text = site.readDraft(draft);
-  if (!text) return;
-  const thisCheck = {};
-  light.currentCheck = thisCheck;
-  light.checkedText = text;
+// Forget any waiting or running check. Closing the port tells background.js to
+// stop the model, so outdated checks do not queue up in Ollama.
+function cancelCheck(light) {
+  clearTimeout(light.timer);
+  light.port?.disconnect();
+  light.port = null;
+}
+
+function check(light) {
+  cancelCheck(light);
+  if (!light.text) return;
   show(light, "checking");
 
-  let result;
+  let port;
   try {
-    result = await chrome.runtime.sendMessage({ text });
+    port = chrome.runtime.connect();
   } catch {
-    result = { error: "The extension was updated. Refresh Gmail." };
+    show(light, "error", "The extension was updated. Refresh Gmail.");
+    return;
   }
-  // Ignore the answer if the draft was edited or checked again meanwhile.
-  if (light.currentCheck !== thisCheck || site.readDraft(draft) !== text) return;
-  if (result.colour) show(light, result.colour);
-  else show(light, "error", result.error);
+  light.port = port;
+  const finish = ({ colour, error }) => {
+    if (light.port !== port) return; // a newer check has replaced this one
+    cancelCheck(light);
+    if (colour) show(light, colour);
+    else show(light, "error", error);
+  };
+  port.onMessage.addListener(finish);
+  port.onDisconnect.addListener(() => finish({ error: "The check was interrupted." }));
+  port.postMessage({ text: light.text });
 }
 
 function createLight(draft) {
@@ -55,10 +70,13 @@ function createLight(draft) {
   note.setAttribute("role", "status");
   element.append(button, note);
 
-  const light = { element, button, note, checkedText: null, currentCheck: null };
+  const light = { element, button, note, text: "", timer: null, port: null };
   show(light, "idle");
   button.addEventListener("mousedown", (event) => event.preventDefault()); // keep the cursor in the draft
-  button.addEventListener("click", () => check(draft, light));
+  button.addEventListener("click", () => {
+    update(); // include anything typed in the last moment
+    check(light);
+  });
 
   if (cell) {
     cell.after(element);
@@ -74,6 +92,7 @@ function createLight(draft) {
 function update() {
   for (const [draft, light] of lights) {
     if (!draft.isConnected || !light.element.isConnected) {
+      cancelCheck(light);
       light.element.remove();
       lights.delete(draft);
     }
@@ -82,12 +101,13 @@ function update() {
   for (const draft of site.findDrafts()) {
     if (!lights.has(draft)) lights.set(draft, createLight(draft));
     const light = lights.get(draft);
+    const text = site.readDraft(draft);
+    if (text === light.text) continue;
     // An answer only applies to the exact text that was checked.
-    if (light.checkedText !== null && site.readDraft(draft) !== light.checkedText) {
-      light.checkedText = null;
-      light.currentCheck = null;
-      show(light, "idle");
-    }
+    light.text = text;
+    cancelCheck(light);
+    show(light, "idle");
+    if (text) light.timer = setTimeout(() => check(light), PAUSE_MS);
   }
 }
 

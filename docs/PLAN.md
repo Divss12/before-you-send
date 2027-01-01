@@ -19,7 +19,7 @@ The page code and the LLM code are separate so that a new website changes only t
 1. **Setup (done).** A grey dot appears in Gmail.
 2. **Find the draft (done).** Detect Gmail's compose box, read only the new text, and place the light near Send.
 3. **Connect Ollama (done).** `background.js` contacts Ollama at `http://127.0.0.1:11434` (its address on your own computer) and accepts only `green`, `yellow` or `red`.
-4. **Join them (done).** Clicking the light checks the draft. Editing the draft afterwards turns the light grey, because the old answer no longer applies.
+4. **Join them (done).** The draft is checked after a pause in typing, or on a click. Editing it afterwards turns the light grey, because the old answer no longer applies.
 
 Version 1 works in real Gmail with Qwen 3.5. How good its judgement is remains unknown, so that comes next.
 
@@ -27,7 +27,7 @@ Version 1 works in real Gmail with Qwen 3.5. How good its judgement is remains u
 
 - **Chrome first.** Edge, Brave and other Chromium-based browsers can run the same extension. Firefox is close but needs small changes. Safari needs extra Apple packaging.
 - **Plain JavaScript, no build tools.** Add them when the code needs them.
-- **Click to check at first.** Automatic checking after a typing pause can come once speed is known.
+- **Check automatically, 2 seconds after typing stops.** Typing again cancels the running check. Clicking checks at once. A half-written sentence can get a misleading colour, so the length of the pause may need to change.
 - **Never block sending.** The light is advice.
 - **Failure is grey, never green.** If Ollama is off or its answer is unusable, the light must not suggest the message is fine.
 - **Local models only.** Ollama can also list cloud models. The extension skips them, because they would send drafts off the computer.
@@ -61,10 +61,22 @@ The order follows three rules: measure before changing, add context before featu
 
 - Does a red light help, or does it cause anxiety?
 - Is a colour enough, or is a yellow without a reason frustrating?
-- Would they rather click, or have it check automatically?
+- Does a light that changes while they write help, or does it distract?
 - Is sending the harder part, or understanding what they receive?
 
 **1c. Improve.** Compare prompts, model sizes and the model's thinking mode against the test set. Keep some messages aside and check them only at the end, so the prompt is not fitted to the examples.
+
+**Candidates: decision models.** These pick from fixed options and give a probability for each, without writing text. They could be faster and lighter than Qwen 3.5. Ollama runs them directly from version 0.35.0 ([guide](https://github.com/ollama/ollama/blob/main/docs/capabilities/decision.mdx)), so the extension would only need a different request in `background.js`.
+
+Compare [Laya](https://huggingface.co/convaiinnovations/laya) and Nimble, the model Ollama's guide starts with. Known about Laya:
+
+- Its authors call it "a fast base to specialise, not a zero-shot decision engine" (zero-shot means used without training on your own examples). They publish no results for tone or sarcasm.
+- Its Python package has a `fit` feature that learns from labelled examples (this may not carry over to Ollama). Three colours need at least 20, by the package's stated rule, and its authors suggest a few hundred for dependable results. The 30 test messages must not be used for this, or the test proves nothing.
+- The main English version reads 512 tokens (pieces of words) including the question, which leaves little room for stage 2.
+- No decision model can write a reason, so stage 3 would still need an LLM.
+- A search result shows it in Ollama's library, but the page could not be opened to confirm.
+
+Run them on the test set beside Qwen 3.5. Switch if one is as good on both kinds of mistake. Otherwise, a decision model could run first and pass uncertain drafts to Qwen 3.5.
 
 **Move on when** no clearly harmful message is green, direct but fine messages are almost always green, and a check is quick enough to use daily. If no local model manages this, reconsider the approach before building more.
 
@@ -86,14 +98,14 @@ Keep the light as it is, and show one short sentence when the user asks for it. 
 ### Stage 4: Make it comfortable every day
 
 - Make the Ollama permission survive a Mac restart.
-- Decide on automatic checking, using the speed from 1a and the answers from 1b.
+- Adjust the typing pause, using the speed from 1a and the answers from 1b.
 - Let the user choose the model.
 
 ### Stage 5: One chat platform
 
 Choose either WhatsApp Web or Discord, whichever the people in 1b use more. Differences from email to plan for:
 
-- Enter usually sends straight away, so there is little time to click a light. This probably needs automatic checking from stage 4.
+- Enter usually sends straight away, so there is little time to click a light. Automatic checking helps, but a 2-second pause may be too long.
 - Messages are short and depend on what came before, so this needs stage 2.
 - Check the platform's rules on extensions first.
 

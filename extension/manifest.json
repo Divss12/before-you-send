@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Before You Send",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A quiet green, yellow or red light for a message you are about to send.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwfQjfxM1iGxA6SIuULz5IWdf2S9ZXMGRyTZpQiKWgyBnVZXmzNQzV1oOji9QbxxALerfKx3ybD2S4uKdIetfBe2QgzQjl2C12ALpYBq3z+SlnRrowzCBKKS4BmVJ58im4FW/3mqBXQzKvaSb1w7FRJEZKDREYHdpPZSYKSaBTvOakmOa2hM/M+AavTj2pNeUoTLr6aH9DUBfdFIk29puJKdTPvPJrwBvfWRQlXVlMwzrZVtkDcA9c5RXhMbZagtbmDDkH4omweFtotk6nkmXUbUQ5fqhMrahH9MctgOeO0yw0Iso3WV33tpClSZck8vWAhTRuUyUVE/elB0+QUycnQIDAQAB",
   "host_permissions": ["http://127.0.0.1:11434/*"],

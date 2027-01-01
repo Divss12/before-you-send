@@ -1,5 +1,6 @@
 // Runs apart from the Gmail page. It receives a draft from content.js, asks the
 // local model about it, and returns { colour } or { error }.
+// Each check has its own port (connection). If content.js closes it, the check stops.
 
 const OLLAMA = "http://127.0.0.1:11434";
 const MODEL = "qwen3.5"; // any downloaded size of this model is accepted
@@ -23,7 +24,7 @@ async function request(path, options) {
   try {
     response = await fetch(OLLAMA + path, options);
   } catch (error) {
-    if (error.name === "TimeoutError") throw error;
+    if (error.name === "TimeoutError" || error.name === "AbortError") throw error;
     throw new CheckError("Could not reach Ollama. Is it running?");
   }
   if (response.status === 403) {
@@ -48,11 +49,11 @@ async function findModel(signal) {
   return local.name;
 }
 
-async function check(text) {
+async function check(text, cancelled) {
   if (text.length > MAX_CHARACTERS) {
     throw new CheckError("This draft is too long to check.");
   }
-  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  const signal = AbortSignal.any([cancelled, AbortSignal.timeout(TIMEOUT_MS)]);
   const { message } = await request("/api/chat", {
     method: "POST",
     signal,
@@ -76,19 +77,24 @@ async function check(text) {
   return colour;
 }
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  check(message.text).then(
-    (colour) => sendResponse({ colour }),
-    (error) => {
-      if (error.name === "TimeoutError") {
-        sendResponse({ error: "The model took too long. Try again." });
-      } else if (error instanceof CheckError) {
-        sendResponse({ error: error.message });
-      } else {
-        console.error(error);
-        sendResponse({ error: "Something went wrong." });
-      }
-    },
-  );
-  return true; // tells Chrome the response will come later
+function explain(error) {
+  if (error.name === "TimeoutError") return "The model took too long. Try again.";
+  if (error instanceof CheckError) return error.message;
+  console.error(error);
+  return "Something went wrong.";
+}
+
+chrome.runtime.onConnect.addListener((port) => {
+  const controller = new AbortController();
+  port.onDisconnect.addListener(() => controller.abort());
+  port.onMessage.addListener(async ({ text }) => {
+    let result;
+    try {
+      result = { colour: await check(text, controller.signal) };
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      result = { error: explain(error) };
+    }
+    if (!controller.signal.aborted) port.postMessage(result);
+  });
 });

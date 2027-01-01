@@ -6,7 +6,7 @@ A browser extension that checks a message you are about to send and shows a ligh
 - **Yellow:** consider rewriting
 - **Red:** strongly consider not sending
 
-**Current state:** click the light beside Send in Gmail to check the draft with a Qwen 3.5 model running in Ollama on your own computer. How good its judgement is has not been measured yet. See [the plan](docs/PLAN.md).
+**Current state:** the light beside Send in Gmail checks the draft 2 seconds after you stop typing, with a Qwen 3.5 model running in Ollama on your own computer. How good its judgement is has not been measured yet. See [the plan](docs/PLAN.md).
 
 ## Try it in Chrome
 
@@ -20,7 +20,7 @@ A browser extension that checks a message you are about to send and shows a ligh
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the `extension` folder inside `before-you-send`.
 5. [Allow the extension in Ollama](#allow-the-extension-in-ollama).
-6. Refresh Gmail, write a message, and click the grey **?** beside Send.
+6. Refresh Gmail, write a message, and pause for 2 seconds. Click the light to check straight away.
 
 After any code change, click the circular reload arrow on the extension's card in `chrome://extensions`, then refresh Gmail.
 
@@ -28,13 +28,14 @@ After any code change, click the circular reload arrow on the extension's card i
 
 | Light | Meaning |
 | --- | --- |
-| Grey **?** | Not checked, or edited since the last check |
+| Grey **?** | Not checked yet, or you are still typing |
+| Grey **…** | Checking |
 | Green **✓** | Go ahead |
 | Yellow **!** | Consider rewriting |
 | Red **✕** | Strongly consider not sending |
 | Grey **–** "Could not check" | Something failed. Hover over it to see why |
 
-The light never stops you from sending. Only text you wrote in this message is checked: quoted replies and your signature are left out.
+The light never stops you from sending. If you send before it has a colour, that version was not checked. Only text you wrote in this message is checked: quoted replies and your signature are left out.
 
 If the light is in the bottom left corner of the page, the extension could not find the Send button. If there is no light, look for an **Errors** button on the extension's card.
 
