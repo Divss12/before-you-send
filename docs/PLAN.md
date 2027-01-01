@@ -71,7 +71,7 @@ The order follows three rules: measure before changing, add context before featu
 Compare [Laya](https://huggingface.co/convaiinnovations/laya) and Nimble, the model Ollama's guide starts with. Known about Laya:
 
 - Its authors call it "a fast base to specialise, not a zero-shot decision engine" (zero-shot means used without training on your own examples). They publish no results for tone or sarcasm.
-- Its Python package has a `fit` feature that learns from labelled examples (this may not carry over to Ollama). Three colours need at least 20, by the package's stated rule, and its authors suggest a few hundred for dependable results. The 30 test messages must not be used for this, or the test proves nothing.
+- Its Python package has a `fit` feature that learns from labelled examples (this may not carry over to Ollama). Three colours need at least 25, by the package's stated rule, and its authors suggest a few hundred for dependable results. The 30 test messages must not be used for this, or the test proves nothing.
 - The main English version reads 512 tokens (pieces of words) including the question, which leaves little room for stage 2.
 - No decision model can write a reason, so stage 3 would still need an LLM.
 - A search result shows it in Ollama's library, but the page could not be opened to confirm.
